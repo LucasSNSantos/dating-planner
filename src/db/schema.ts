@@ -62,6 +62,30 @@ export const dateTypes = sqliteTable(
   (table) => [index("date_types_invitation_idx").on(table.invitationId)]
 );
 
+/**
+ * Per-language title/description for a date type (1:N).
+ * `date_types.title/description` stay as the default/fallback; a matching
+ * translation for the invitation's locale overrides them at render time.
+ */
+export const dateTypeTranslations = sqliteTable(
+  "date_type_translations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    dateTypeId: integer("date_type_id")
+      .notNull()
+      .references(() => dateTypes.id, { onDelete: "cascade" }),
+    locale: text("locale").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+  },
+  (table) => [
+    uniqueIndex("date_type_translations_unique").on(
+      table.dateTypeId,
+      table.locale
+    ),
+  ]
+);
+
 export const availabilitySlots = sqliteTable(
   "availability_slots",
   {
@@ -133,12 +157,23 @@ export const invitationsRelations = relations(invitations, ({ many, one }) => ({
   }),
 }));
 
-export const dateTypesRelations = relations(dateTypes, ({ one }) => ({
+export const dateTypesRelations = relations(dateTypes, ({ one, many }) => ({
   invitation: one(invitations, {
     fields: [dateTypes.invitationId],
     references: [invitations.id],
   }),
+  translations: many(dateTypeTranslations),
 }));
+
+export const dateTypeTranslationsRelations = relations(
+  dateTypeTranslations,
+  ({ one }) => ({
+    dateType: one(dateTypes, {
+      fields: [dateTypeTranslations.dateTypeId],
+      references: [dateTypes.id],
+    }),
+  })
+);
 
 export const availabilitySlotsRelations = relations(
   availabilitySlots,
@@ -167,6 +202,7 @@ export const dateResponsesRelations = relations(dateResponses, ({ one }) => ({
 
 export type Invitation = typeof invitations.$inferSelect;
 export type DateType = typeof dateTypes.$inferSelect;
+export type DateTypeTranslation = typeof dateTypeTranslations.$inferSelect;
 export type AvailabilitySlot = typeof availabilitySlots.$inferSelect;
 export type DateResponse = typeof dateResponses.$inferSelect;
 export type AppConfig = typeof appConfig.$inferSelect;

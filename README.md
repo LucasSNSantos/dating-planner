@@ -53,7 +53,7 @@ src/
 │   │   ├── page.tsx            # Etapa 1 — convite (server)
 │   │   └── plan/page.tsx       # Etapa 2 — planejar (server)
 │   ├── layout.tsx
-│   ├── page.tsx               # home discreta
+│   ├── page.tsx               # home = formulário de setup do convite
 │   ├── not-found.tsx
 │   └── error.tsx
 ├── actions/                   # Server Actions (mutations)
@@ -84,6 +84,7 @@ scripts/
 | --------------------- | ----------------------------------------------------- |
 | `invitations`         | cada convite (`slug` único, `recipientName`, `locale`, `status`, `isActive`, timestamps) |
 | `date_types`          | opções de encontro por convite (1:N)                  |
+| `date_type_translations` | título/descrição por idioma de cada opção (1:N; fallback = `date_types.title`) |
 | `availability_slots`  | horários disponíveis por convite (1:N)                |
 | `date_responses`      | escolha final (1:1 com o convite — `invitationId` único, upsert) |
 | `app_config`          | configuração global (linha única `id=1`): `max_invitations` — teto de convites criados por URL |
@@ -159,7 +160,23 @@ npm run db:studio      # abre o Drizzle Studio para inspecionar/editar dados
 
 ## Como cadastrar um novo convite
 
-### Opção A — direto pela URL (mais rápido) ⭐
+### Opção A — pela homepage (interface visual) ⭐
+
+Abra `/` (a home do app). É um formulário de setup onde você:
+
+1. digita o **nome** da pessoa;
+2. escolhe o **idioma** dela clicando na **bandeira** (🇧🇷 pt-BR / 🇬🇧 en / 🇮🇹 it) —
+   as opções de encontro no carrossel já mostram a prévia naquele idioma;
+3. seleciona **quais tipos de encontro** vão aparecer (carrossel; os escolhidos
+   entram numa lista abaixo). Cada opção já é gravada com título/descrição nos três
+   idiomas, então a pessoa vê tudo no idioma do convite;
+4. adiciona as **datas e horários** disponíveis (uma data + hora por vez);
+5. clica em **Gerar link do convite** e recebe a URL pronta para copiar e enviar.
+
+Todo o conteúdo é validado no servidor. Esse formulário respeita o mesmo teto
+anti-abuso (`app_config.max_invitations`), já que a home é pública.
+
+### Opção B — direto pela URL (mais rápido) ⭐
 
 Basta abrir uma URL no formato `/invite/<nome>-<id>`. Se o slug ainda não existir,
 o convite é **criado automaticamente** no banco, com o nome derivado do slug e um
@@ -190,7 +207,7 @@ conjunto padrão de opções (tipos de encontro + horários futuros):
 > (ou edite pelo `npm run db:studio`). Convites criados manualmente pela CLI **não**
 > respeitam esse teto.
 
-### Opção B — via CLI (nome/idioma explícitos)
+### Opção C — via CLI (nome/idioma explícitos)
 
 ```bash
 npm run db:invite -- --name "Ana" --locale pt-BR
@@ -199,7 +216,7 @@ npm run db:invite -- --name "Ana" --locale pt-BR
 Locales suportados: `pt-BR`, `en`, `it` (fallback `pt-BR`). O script imprime a URL
 com um slug aleatório. Não conta para o teto do `app_config`.
 
-### Opção C — via Drizzle Studio / SQL
+### Opção D — via Drizzle Studio / SQL
 
 ```bash
 npm run db:studio

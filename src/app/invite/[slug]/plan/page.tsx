@@ -34,7 +34,7 @@ export default async function PlanPage({
 
   // Already completed — show the booked confirmation.
   if (invitation.status === "completed") {
-    const response = await getCompletedResponse(invitation.id);
+    const response = await getCompletedResponse(invitation.id, locale);
     if (response) {
       return (
         <Screen>
@@ -47,6 +47,8 @@ export default async function PlanPage({
                 "at"
               )} ${response.slot.startTime}`}
               thanksText={t("successThanks")}
+              quote={t("quote")}
+              quoteAuthor={t("quoteAuthor")}
             />
           </Card>
         </Screen>

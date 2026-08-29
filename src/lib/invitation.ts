@@ -1,9 +1,10 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   invitations,
   dateTypes,
+  dateTypeTranslations,
   availabilitySlots,
   dateResponses,
   appConfig,
@@ -18,7 +19,39 @@ import {
   generateDefaultSlots,
   isValidSlug,
   nameFromSlug,
+  presetBase,
+  presetTranslationRows,
 } from "./defaults";
+import { normalizeLocale } from "@/i18n/get-translations";
+
+/**
+ * Replaces each date type's title/description with the translation matching the
+ * given locale (falling back to the stored default when none exists).
+ */
+export async function localizeDateTypes(
+  types: DateType[],
+  locale: string
+): Promise<DateType[]> {
+  if (types.length === 0) return types;
+  const resolved = normalizeLocale(locale);
+  const rows = await db
+    .select()
+    .from(dateTypeTranslations)
+    .where(
+      and(
+        inArray(
+          dateTypeTranslations.dateTypeId,
+          types.map((t) => t.id)
+        ),
+        eq(dateTypeTranslations.locale, resolved)
+      )
+    );
+  const byId = new Map(rows.map((r) => [r.dateTypeId, r]));
+  return types.map((t) => {
+    const tr = byId.get(t.id);
+    return tr ? { ...t, title: tr.title, description: tr.description } : t;
+  });
+}
 
 export type InvitationWithOptions = {
   invitation: Invitation;
@@ -54,7 +87,7 @@ export async function getMaxInvitations(): Promise<number> {
   return DEFAULT_MAX_INVITATIONS;
 }
 
-async function countInvitations(): Promise<number> {
+export async function countInvitations(): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)` })
     .from(invitations);
@@ -74,15 +107,23 @@ async function createInvitationFromSlug(slug: string): Promise<Invitation> {
     })
     .returning();
 
-  await db.insert(dateTypes).values(
-    DEFAULT_DATE_TYPES.map((t) => ({
-      invitationId: invitation.id,
-      title: t.title,
-      description: t.description,
-      emoji: t.emoji,
-      sortOrder: t.sortOrder,
-    }))
-  );
+  // Insert one date type per preset, then its translations for every locale.
+  for (const preset of DEFAULT_DATE_TYPES) {
+    const base = presetBase(preset);
+    const [row] = await db
+      .insert(dateTypes)
+      .values({
+        invitationId: invitation.id,
+        title: base.title,
+        description: base.description,
+        emoji: preset.emoji,
+        sortOrder: preset.sortOrder,
+      })
+      .returning({ id: dateTypes.id });
+    await db.insert(dateTypeTranslations).values(
+      presetTranslationRows(row.id, preset)
+    );
+  }
 
   await db.insert(availabilitySlots).values(
     generateDefaultSlots().map((s) => ({
@@ -175,12 +216,14 @@ export async function getInvitationWithOptions(
       ),
   ]);
 
-  return { invitation, dateTypes: types, slots };
+  const localizedTypes = await localizeDateTypes(types, invitation.locale);
+  return { invitation, dateTypes: localizedTypes, slots };
 }
 
-/** Loads a completed invitation's chosen date type + slot. */
+/** Loads a completed invitation's chosen date type + slot (localized). */
 export async function getCompletedResponse(
-  invitationId: number
+  invitationId: number,
+  locale: string
 ): Promise<CompletedResponse | null> {
   const [response] = await db
     .select()
@@ -201,7 +244,8 @@ export async function getCompletedResponse(
     .limit(1);
 
   if (!dateType || !slot) return null;
-  return { dateType, slot };
+  const [localized] = await localizeDateTypes([dateType], locale);
+  return { dateType: localized, slot };
 }
 
 /** Groups slots by date for a nicer UI: [{ date, slots[] }]. */

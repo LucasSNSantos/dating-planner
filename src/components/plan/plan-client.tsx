@@ -74,6 +74,8 @@ export function PlanClient({
           )} ${done.slot.startTime}`}
           savedText={t("successSaved")}
           thanksText={t("successThanks")}
+          quote={t("quote")}
+          quoteAuthor={t("quoteAuthor")}
         />
       </Card>
     );

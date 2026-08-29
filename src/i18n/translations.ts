@@ -17,6 +17,8 @@ export type TranslationKey =
   | "successTitle"
   | "successSaved"
   | "successThanks"
+  | "quote"
+  | "quoteAuthor"
   | "alreadyBookedTitle"
   | "at"
   | "notFoundTitle"
@@ -44,6 +46,9 @@ export const translations: Record<Locale, Dictionary> = {
     successTitle: "Fechado",
     successSaved: "Sua escolha foi salva.",
     successThanks: "Obrigado por aceitar o convite :) Agora deixa comigo.",
+    quote:
+      "A ausência diminui as paixões medíocres e aumenta as grandes, como o vento apaga as velas e atiça as fogueiras.",
+    quoteAuthor: "François de La Rochefoucauld",
     alreadyBookedTitle: "Nosso date já está marcado",
     at: "às",
     notFoundTitle: "Convite não encontrado",
@@ -68,6 +73,9 @@ export const translations: Record<Locale, Dictionary> = {
     successTitle: "It's settled",
     successSaved: "Your choice has been saved.",
     successThanks: "Thanks for saying yes :) I'll take it from here.",
+    quote:
+      "Absence diminishes mediocre passions and increases great ones, as the wind extinguishes candles and kindles fires.",
+    quoteAuthor: "François de La Rochefoucauld",
     alreadyBookedTitle: "Our date is already set",
     at: "at",
     notFoundTitle: "Invitation not found",
@@ -92,6 +100,9 @@ export const translations: Record<Locale, Dictionary> = {
     successTitle: "Deciso",
     successSaved: "La tua scelta è stata salvata.",
     successThanks: "Grazie per aver detto di sì :) Al resto penso io.",
+    quote:
+      "L'assenza diminuisce le passioni mediocri e accresce le grandi, come il vento spegne le candele e attizza i falò.",
+    quoteAuthor: "François de La Rochefoucauld",
     alreadyBookedTitle: "Il nostro appuntamento è già fissato",
     at: "alle",
     notFoundTitle: "Invito non trovato",

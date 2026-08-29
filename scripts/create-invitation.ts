@@ -4,10 +4,16 @@ import * as schema from "../src/db/schema";
 import {
   invitations,
   dateTypes,
+  dateTypeTranslations,
   availabilitySlots,
 } from "../src/db/schema";
 import { LOCALES, DEFAULT_LOCALE } from "../src/i18n/translations";
 import { buildSlug } from "../src/lib/slug";
+import {
+  DEFAULT_DATE_TYPES,
+  presetBase,
+  presetTranslationRows,
+} from "../src/lib/defaults";
 
 /**
  * Usage:
@@ -50,10 +56,23 @@ async function main() {
     .values({ slug, recipientName: name!, locale, status: "pending", isActive: true })
     .returning();
 
-  await db.insert(dateTypes).values([
-    { invitationId: invitation.id, title: "Restaurante", description: "Um jantar tranquilo, comida boa e tempo para conversar.", emoji: "🍝", sortOrder: 1 },
-    { invitationId: invitation.id, title: "Em casa", description: "Comida, filme, conversa e zero trânsito.", emoji: "🏠", sortOrder: 2 },
-  ]);
+  // Starter set: first two presets, each with translations for every locale.
+  for (const preset of DEFAULT_DATE_TYPES.slice(0, 2)) {
+    const base = presetBase(preset);
+    const [row] = await db
+      .insert(dateTypes)
+      .values({
+        invitationId: invitation.id,
+        title: base.title,
+        description: base.description,
+        emoji: preset.emoji,
+        sortOrder: preset.sortOrder,
+      })
+      .returning({ id: dateTypes.id });
+    await db
+      .insert(dateTypeTranslations)
+      .values(presetTranslationRows(row.id, preset));
+  }
 
   await db.insert(availabilitySlots).values([
     { invitationId: invitation.id, date: "2026-09-04", startTime: "19:00", sortOrder: 1 },

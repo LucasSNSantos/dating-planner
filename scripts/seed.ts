@@ -5,10 +5,16 @@ import * as schema from "../src/db/schema";
 import {
   invitations,
   dateTypes,
+  dateTypeTranslations,
   availabilitySlots,
   appConfig,
 } from "../src/db/schema";
-import { DEFAULT_MAX_INVITATIONS } from "../src/lib/defaults";
+import {
+  DEFAULT_MAX_INVITATIONS,
+  DEFAULT_DATE_TYPES,
+  presetBase,
+  presetTranslationRows,
+} from "../src/lib/defaults";
 
 const url = process.env.TURSO_DATABASE_URL;
 if (!url) {
@@ -43,39 +49,23 @@ async function main() {
     })
     .returning();
 
-  await db.insert(dateTypes).values([
-    {
-      invitationId: invitation.id,
-      title: "Restaurante",
-      description:
-        "Um jantar tranquilo, comida boa e tempo para conversar.",
-      emoji: "🍝",
-      sortOrder: 1,
-    },
-    {
-      invitationId: invitation.id,
-      title: "Samba",
-      description:
-        "Música, alguma coisa para beber e talvez descobrir se sabemos dançar.",
-      emoji: "🎶",
-      sortOrder: 2,
-    },
-    {
-      invitationId: invitation.id,
-      title: "Prainha",
-      description: "Praia, pôr do sol e alguma coisa para comer.",
-      emoji: "🏖️",
-      sortOrder: 3,
-    },
-    {
-      invitationId: invitation.id,
-      title: "Em casa",
-      description:
-        "Comida, filme, conversa e zero necessidade de enfrentar trânsito.",
-      emoji: "🏠",
-      sortOrder: 4,
-    },
-  ]);
+  // All 4 presets, each with translations for pt-BR / en / it.
+  for (const preset of DEFAULT_DATE_TYPES) {
+    const base = presetBase(preset);
+    const [row] = await db
+      .insert(dateTypes)
+      .values({
+        invitationId: invitation.id,
+        title: base.title,
+        description: base.description,
+        emoji: preset.emoji,
+        sortOrder: preset.sortOrder,
+      })
+      .returning({ id: dateTypes.id });
+    await db
+      .insert(dateTypeTranslations)
+      .values(presetTranslationRows(row.id, preset));
+  }
 
   await db.insert(availabilitySlots).values([
     { invitationId: invitation.id, date: "2026-09-04", startTime: "19:00", sortOrder: 1 },

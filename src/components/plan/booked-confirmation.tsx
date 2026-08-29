@@ -9,6 +9,8 @@ export function BookedConfirmation({
   whenLabel,
   savedText,
   thanksText,
+  quote,
+  quoteAuthor,
 }: {
   title: string;
   emoji: string | null;
@@ -16,6 +18,8 @@ export function BookedConfirmation({
   whenLabel: string;
   savedText?: string;
   thanksText?: string;
+  quote?: string;
+  quoteAuthor?: string;
 }) {
   return (
     <div className="animate-pop text-center">
@@ -34,6 +38,19 @@ export function BookedConfirmation({
 
       {savedText && <p className="text-ink">{savedText}</p>}
       {thanksText && <p className="mt-1 text-muted">{thanksText}</p>}
+
+      {quote && (
+        <figure className="mx-auto mt-8 max-w-sm border-t border-line pt-6">
+          <blockquote className="font-serif text-lg italic leading-relaxed text-wine">
+            “{quote}”
+          </blockquote>
+          {quoteAuthor && (
+            <figcaption className="mt-2 text-sm text-muted">
+              — {quoteAuthor}
+            </figcaption>
+          )}
+        </figure>
+      )}
     </div>
   );
 }
